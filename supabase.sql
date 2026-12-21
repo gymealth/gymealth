@@ -24,7 +24,7 @@ create or replace function public.gym_ecriture(p text, i text) returns boolean
   language sql stable as $$
     select case
       when public.gym_prive(p) then public.gym_a_moi(p)
-      when p = 'classement' then i = auth.uid()::text
+      when p in ('classement', 'bravos') then i = auth.uid()::text
       else p = 'salles' or p like 'rdv/%' or p like 'foyer/%'
     end $$;
 
@@ -41,5 +41,5 @@ create policy "gym modifier" on public.docs for update to authenticated
   using (public.gym_ecriture(path, id)) with check (public.gym_ecriture(path, id));
 create policy "gym supprimer" on public.docs for delete to authenticated
   using (case when public.gym_prive(path) then public.gym_a_moi(path)
-              when path = 'classement' then id = auth.uid()::text
+              when path in ('classement', 'bravos') then id = auth.uid()::text
               else owner = auth.uid() end);
