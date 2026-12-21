@@ -12,8 +12,13 @@ const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { sta
 let pret: string | null = null;
 async function cles(): Promise<string> {
   if (pret) return pret;
-  let { data } = await sb.from('gym_push_cles').select('pub,priv').eq('id', 1).maybeSingle();
-  if (!data) { const k = webpush.generateVAPIDKeys(); await sb.from('gym_push_cles').upsert({ id: 1, pub: k.publicKey, priv: k.privateKey }, { onConflict: 'id', ignoreDuplicates: true }); ({ data } = await sb.from('gym_push_cles').select('pub,priv').eq('id', 1).single()); }
+  const lu = await sb.from('gym_push_cles').select('pub,priv').eq('id', 1).maybeSingle(); if (lu.error) throw new Error('lecture des clés : ' + lu.error.message);
+  let data = lu.data;
+  if (!data) {
+    const k = webpush.generateVAPIDKeys();
+    const ec = await sb.from('gym_push_cles').upsert({ id: 1, pub: k.publicKey, priv: k.privateKey }, { onConflict: 'id', ignoreDuplicates: true }); if (ec.error) throw new Error('écriture des clés : ' + ec.error.message);
+    const re = await sb.from('gym_push_cles').select('pub,priv').eq('id', 1).single(); if (re.error) throw new Error('relecture des clés : ' + re.error.message); data = re.data;
+  }
   webpush.setVapidDetails('mailto:gymealth@users.noreply.github.com', data!.pub, data!.priv);
   return (pret = data!.pub);
 }

@@ -11,6 +11,8 @@ create table if not exists public.gym_push (
 alter table public.gym_push enable row level security;
 create table if not exists public.gym_push_cles (id int primary key, pub text not null, priv text not null);
 alter table public.gym_push_cles enable row level security;
+-- La fonction (rôle service_role) doit pouvoir lire et écrire ces deux tables.
+grant all on public.gym_push, public.gym_push_cles to service_role;
 
 -- 2. Toutes les 5 minutes, Supabase demande à la fonction d'envoyer les rappels arrivés à l'heure.
 create extension if not exists pg_cron;
