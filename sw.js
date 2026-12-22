@@ -25,9 +25,9 @@ self.addEventListener('fetch', (e) => {
 // Notifications envoyées par le serveur (fonction gymealth-push).
 self.addEventListener('push', (e) => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { titre: 'Gymealth', texte: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.titre || 'Gymealth', { body: d.texte || '', icon: BASE + 'icon-192.png', badge: BASE + 'icon-192.png', data: { url: d.url || BASE }, tag: d.tag || undefined }));
+  e.waitUntil(self.registration.showNotification(d.titre || 'Gymealth', { body: d.texte || '', icon: BASE + 'icon-192.png', badge: BASE + 'icon-192.png', data: { url: d.url ? (d.url.startsWith('#') ? BASE + d.url : d.url) : BASE }, tag: d.tag || undefined }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close(); const url = (e.notification.data && e.notification.data.url) || BASE;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((L) => { for (const c of L) if ('focus' in c) return c.focus(); return self.clients.openWindow(url); }));
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((L) => { for (const c of L) if ('focus' in c) return c.focus().then((w) => (url.includes('#') && w && 'navigate' in w ? w.navigate(url).catch(() => w) : w)); return self.clients.openWindow(url); }));
 });
